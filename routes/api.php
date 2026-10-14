@@ -1,0 +1,61 @@
+<?php
+
+use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\CatalogoController;
+use App\Http\Controllers\Api\CentroMedicoController;
+use App\Http\Controllers\Api\ChatController;
+use App\Http\Controllers\Api\CitaController;
+use App\Http\Controllers\Api\ForoSaludController;
+use App\Http\Controllers\Api\HistorialMedicoController;
+use App\Http\Controllers\Api\MedicoController;
+use App\Http\Controllers\Api\RecetaController;
+use Illuminate\Support\Facades\Route;
+
+// Todas las rutas llevan el prefijo /api (ej: http://localhost:8000/api/medicos)
+
+// Autenticacion con Firebase Auth (ver App\Http\Middleware\AuthenticateApi).
+// Header: Authorization: Bearer <ID token de Firebase>. Con FIREBASE_REQUIRE_AUTH=false la API queda abierta (dev).
+Route::middleware('auth.api')->group(function () {
+    Route::get('/auth/me', [AuthController::class, 'me']);
+    Route::put('/auth/me', [AuthController::class, 'actualizarPerfil']);
+
+    // Catalogos
+    Route::get('/especialidades', [CatalogoController::class, 'especialidades']);
+    Route::get('/estados-cita', [CatalogoController::class, 'estadosCita']);
+    Route::get('/tipos-registro', [CatalogoController::class, 'tiposRegistro']);
+    Route::get('/medicamentos', [CatalogoController::class, 'medicamentos']);
+
+    // Medicos y centros medicos
+    Route::get('/medicos', [MedicoController::class, 'index']);
+    Route::get('/medicos/{medico}', [MedicoController::class, 'show']);
+    Route::get('/centros-medicos', [CentroMedicoController::class, 'index']);
+    Route::get('/centros-medicos/{centro}', [CentroMedicoController::class, 'show']);
+
+    // Citas
+    Route::get('/citas', [CitaController::class, 'index']);
+    Route::post('/citas', [CitaController::class, 'store']);
+    Route::get('/citas/{cita}', [CitaController::class, 'show']);
+    Route::put('/citas/{cita}', [CitaController::class, 'update']);
+    Route::patch('/citas/{cita}/estado', [CitaController::class, 'cambiarEstado']);
+    Route::delete('/citas/{cita}', [CitaController::class, 'destroy']);
+    Route::get('/usuarios/{idUsuario}/citas', [CitaController::class, 'porUsuario'])->whereNumber('idUsuario');
+
+    // Historial medico y recetas
+    Route::get('/historial-medico', [HistorialMedicoController::class, 'index']);
+    Route::get('/historial-medico/{historial}', [HistorialMedicoController::class, 'show']);
+    Route::get('/recetas', [RecetaController::class, 'index']);
+    Route::get('/recetas/{receta}', [RecetaController::class, 'show']);
+
+    // Foro de salud
+    Route::get('/foro', [ForoSaludController::class, 'index']);
+    Route::post('/foro', [ForoSaludController::class, 'store']);
+    Route::get('/foro/{publicacion}', [ForoSaludController::class, 'show']);
+    Route::put('/foro/{publicacion}', [ForoSaludController::class, 'update']);
+    Route::delete('/foro/{publicacion}', [ForoSaludController::class, 'destroy']);
+
+    // Chat paciente <-> medico
+    Route::get('/conversaciones', [ChatController::class, 'conversaciones']);
+    Route::post('/conversaciones', [ChatController::class, 'iniciar']);
+    Route::get('/conversaciones/{conversacion}/mensajes', [ChatController::class, 'mensajes']);
+    Route::post('/conversaciones/{conversacion}/mensajes', [ChatController::class, 'enviar']);
+});
