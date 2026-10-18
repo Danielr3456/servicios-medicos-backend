@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "Servicios Medicos a Distancia - API",
-    "description": "API compartida de Servicios Médicos. Dos carpetas principales separan móvil y web. API local en http://127.0.0.1:8002/api. Desarrollo: token vacío, usuario_dev para móvil y admin_dev para web. Con Firebase activo se requiere un token válido con el rol correspondiente.",
+    "description": "API compartida de Servicios Médicos. En este repositorio Backend-laravel, ejecutar php artisan serve y usar http://127.0.0.1:8000/api. Dos carpetas principales separan las solicitudes de móvil y web. Si se inicia la API con otro puerto, ajustar base_url en Postman. Desarrollo: token vacío, usuario_dev para móvil y admin_dev para web. Con Firebase activo se requiere un token válido con el rol correspondiente.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -17,7 +17,7 @@
   "variable": [
     {
       "key": "base_url",
-      "value": "http://127.0.0.1:8002/api"
+      "value": "http://127.0.0.1:8000/api"
     },
     {
       "key": "token",

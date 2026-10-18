@@ -1,3 +1,17 @@
+## Ejecutar la API para el equipo móvil
+
+Después de instalar las dependencias y preparar MySQL según la guía, iniciar desde esta carpeta:
+
+```powershell
+php artisan serve
+```
+
+La API normalmente queda en `http://127.0.0.1:8000/api`. La colección `postman/ServiciosMedicos.postman_collection.json` de este repositorio ya trae ese valor en `base_url`.
+
+Si el puerto 8000 está ocupado o se elige otro con `--port`, usar en Postman el puerto que muestre la terminal. Revisar también cualquier valor activo de `base_url` que un entorno de Postman pueda tener guardado.
+
+El repositorio SERVICIOS-MEDICOS-WEB conserva su configuración de API en el puerto 8002 y frontend en 8001. Los endpoints son los mismos; cambia la dirección local utilizada para ejecutarlos.
+
 <p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
 
 <p align="center">
