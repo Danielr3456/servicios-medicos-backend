@@ -79,3 +79,20 @@ desarrollo y cambia la variable `usuario_dev`).
 ```bash
 php artisan test    # usa SQLite en memoria, no toca MySQL
 ```
+
+
+## Administración web
+
+Prefijo `/api/admin`, siempre requiere rol administrador, también en desarrollo.
+- GET/POST `especialidades`, `medicos`, `centros-medicos`, `asignaciones`.
+- GET/PUT/DELETE de cada recurso con `/{id}`.
+- GET `usuarios?rol=paciente|medico|administrador&q=...&per_page=15`: solo datos mínimos para selectores; no crea cuentas ni cambia roles.
+- GET `resumen`: totales y citas por estado.
+- GET `reportes/citas`: filas paginadas con médico, paciente y estado.
+- Reporte/resumen aceptan `desde`, `hasta` (YYYY-MM-DD), `id_estado`, `id_medico`. Fechas incluyen todo el día. Los totales de médicos/centros/especialidades del resumen son globales; las cifras de citas respetan filtros.
+- Listados admin admiten per_page 1–100. Mantienen `{success,message,data,meta}`.
+- PUT admite campos parciales; las reglas de alta están en MantenimientoController. id_usuario del médico es opcional y debe ser cuenta con rol medico, sin otro médico vinculado.
+- DELETE devuelve 409 cuando hay relaciones que requieren conservar el registro. No elimina citas ni conversaciones en cascada. Retirar asignaciones es una acción explícita.
+- Las rutas móviles existentes se conservaron. La contraseña local se ocultó en la serialización del modelo Usuario.
+- Postman: importar `backend/postman/ServiciosMedicos.postman_collection.json`. Nueva carpeta «Administración web», admin_dev=1, id_admin=ID del recurso. Con Firebase usar token administrador; la cabecera de desarrollo se ignora cuando hay token.
+

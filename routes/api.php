@@ -59,3 +59,18 @@ Route::middleware('auth.api')->group(function () {
     Route::get('/conversaciones/{conversacion}/mensajes', [ChatController::class, 'mensajes']);
     Route::post('/conversaciones/{conversacion}/mensajes', [ChatController::class, 'enviar']);
 });
+
+
+// Contrato administrativo adicional: no reemplaza las rutas usadas por la app movil.
+Route::middleware(['auth.api', \App\Http\Middleware\RequireAdmin::class])->prefix('admin')->group(function () {
+    Route::get('usuarios', [\App\Http\Controllers\Api\Admin\MantenimientoController::class, 'usuarios']);
+    Route::get('resumen', [\App\Http\Controllers\Api\Admin\ReporteController::class, 'resumen']);
+    Route::get('reportes/citas', [\App\Http\Controllers\Api\Admin\ReporteController::class, 'citas']);
+    $controller = \App\Http\Controllers\Api\Admin\MantenimientoController::class;
+    $recursos = 'especialidades|medicos|centros-medicos|asignaciones';
+    Route::get('{recurso}', [$controller, 'index'])->where('recurso', $recursos);
+    Route::post('{recurso}', [$controller, 'store'])->where('recurso', $recursos);
+    Route::get('{recurso}/{id}', [$controller, 'show'])->where('recurso', $recursos)->whereNumber('id');
+    Route::put('{recurso}/{id}', [$controller, 'update'])->where('recurso', $recursos)->whereNumber('id');
+    Route::delete('{recurso}/{id}', [$controller, 'destroy'])->where('recurso', $recursos)->whereNumber('id');
+});
