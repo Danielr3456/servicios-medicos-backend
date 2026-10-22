@@ -50,6 +50,7 @@ class FirebaseAuthTest extends TestCase
             'aud' => 'demo-proyecto',
             'sub' => 'uid-123',
             'iat' => time() - 10,
+            'auth_time' => time() - 20,
             'exp' => time() + 3600,
             'email' => 'nuevo@correo.com',
             'email_verified' => true,
@@ -69,6 +70,17 @@ class FirebaseAuthTest extends TestCase
             ->assertJsonPath('data.rol', 'paciente');
 
         $this->assertDatabaseHas('usuarios', ['firebase_uid' => 'uid-123']);
+    }
+
+    public function test_tolera_desfase_pequeno_sin_aceptar_fechas_lejanas(): void
+    {
+        $this->withToken($this->token(['iat' => time() + 5, 'auth_time' => time() + 5]))
+            ->getJson('/api/auth/me')->assertOk();
+        $this->withToken($this->token(['iat' => time() + 120]))
+            ->getJson('/api/auth/me')->assertUnauthorized();
+        $this->withToken($this->token(['exp' => time() - 1]))
+            ->getJson('/api/auth/me')->assertUnauthorized();
+        $this->assertSame(0, JWT::$leeway);
     }
 
     public function test_vincula_cuenta_existente_por_correo(): void
@@ -114,5 +126,44 @@ class FirebaseAuthTest extends TestCase
         Usuario::create(['nombre_completo' => 'Pac', 'correo' => 'p@p.com', 'rol' => 'paciente']);
 
         $this->getJson('/api/medicos')->assertUnauthorized();
+    }
+
+    public function test_rechaza_tokens_sin_fechas_validas_o_uid_valido(): void
+    {
+        foreach ([
+            ['exp' => null],
+            ['iat' => null],
+            ['iat' => time() + 3600],
+            ['auth_time' => null],
+            ['auth_time' => time() + 3600],
+            ['sub' => ''],
+            ['sub' => 123],
+            ['sub' => str_repeat('x', 129)],
+        ] as $claims) {
+            $this->withToken($this->token($claims))->getJson('/api/auth/me')->assertUnauthorized();
+        }
+
+        $this->assertDatabaseCount('usuarios', 0);
+    }
+
+    public function test_correo_sin_verificar_no_vincula_cuenta_existente(): void
+    {
+        $user = Usuario::create(['nombre_completo' => 'Administrador', 'correo' => 'nuevo@correo.com', 'rol' => 'administrador']);
+
+        $this->withToken($this->token(['email_verified' => false]))
+            ->getJson('/api/auth/me')->assertUnauthorized();
+
+        $this->assertNull($user->fresh()->firebase_uid);
+        $this->assertDatabaseCount('usuarios', 1);
+    }
+
+    public function test_no_vincula_correo_que_ya_tiene_otro_uid(): void
+    {
+        $user = Usuario::create(['nombre_completo' => 'Existente', 'correo' => 'nuevo@correo.com', 'rol' => 'paciente', 'firebase_uid' => 'otro-uid']);
+
+        $this->withToken($this->token())->getJson('/api/auth/me')->assertUnauthorized();
+
+        $this->assertSame('otro-uid', $user->fresh()->firebase_uid);
+        $this->assertDatabaseCount('usuarios', 1);
     }
 }

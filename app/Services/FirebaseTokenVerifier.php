@@ -21,15 +21,31 @@ class FirebaseTokenVerifier
             throw new RuntimeException('Firebase no esta configurado (FIREBASE_PROJECT_ID).');
         }
 
+        $previousLeeway = JWT::$leeway;
+        JWT::$leeway = 30;
+
         try {
             $claims = (array) JWT::decode($idToken, $this->keys());
         } catch (Throwable $e) {
             throw new RuntimeException('Token de Firebase invalido: '.$e->getMessage());
+        } finally {
+            JWT::$leeway = $previousLeeway;
         }
 
+        $now = time();
+
+        // La firma no basta: comprobar también las fechas y la identidad del proyecto.
         if (($claims['aud'] ?? null) !== $projectId
             || ($claims['iss'] ?? null) !== "https://securetoken.google.com/{$projectId}"
-            || empty($claims['sub'])) {
+            || ! is_string($claims['sub'] ?? null)
+            || $claims['sub'] === ''
+            || strlen($claims['sub']) > 128
+            || ! is_int($claims['exp'] ?? null)
+            || $claims['exp'] <= $now
+            || ! is_int($claims['iat'] ?? null)
+            || $claims['iat'] > $now + 30
+            || ! is_int($claims['auth_time'] ?? null)
+            || $claims['auth_time'] > $now + 30) {
             throw new RuntimeException('El token no pertenece a este proyecto de Firebase.');
         }
 

@@ -38,12 +38,162 @@
     {
       "key": "id_admin",
       "value": "1"
+    },
+    {
+      "key": "firebase_api_key",
+      "value": "AIzaSyBIjLPbkBN4TwQX76_VLJQwekWQojh6UDs"
+    },
+    {
+      "key": "firebase_email",
+      "value": ""
+    },
+    {
+      "key": "firebase_password",
+      "value": ""
+    },
+    {
+      "key": "firebase_refresh_token",
+      "value": ""
     }
   ],
   "item": [
     {
       "name": "Endpoints utilizados para proyecto móvil",
       "item": [
+        {
+          "name": "Firebase Authentication",
+          "description": "Completar firebase_email y firebase_password de forma local en Postman. La API key ya identifica el proyecto. El login guarda token automáticamente. El registro crea una cuenta Firebase; GET /auth/me crea su perfil paciente en MySQL. Las cuentas médico y administrador deben ser vinculadas por Alex. No exportar contraseñas, tokens ni refresh tokens.",
+          "item": [
+            {
+              "name": "Iniciar sesión y guardar token",
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key={{firebase_api_key}}",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{firebase_email}}\",\n  \"password\": \"{{firebase_password}}\",\n  \"returnSecureToken\": true\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const body = pm.response.json();",
+                      "if (pm.response.code === 200 && (body.idToken || body.id_token)) {",
+                      "    pm.collectionVariables.set(\"token\", body.idToken || body.id_token);",
+                      "    pm.collectionVariables.set(\"firebase_refresh_token\", body.refreshToken || body.refresh_token);",
+                      "} else {",
+                      "    pm.collectionVariables.unset(\"token\");",
+                      "    pm.collectionVariables.unset(\"firebase_refresh_token\");",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Renovar token de Firebase",
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [],
+                "url": "https://securetoken.googleapis.com/v1/token?key={{firebase_api_key}}",
+                "body": {
+                  "mode": "urlencoded",
+                  "urlencoded": [
+                    {
+                      "key": "grant_type",
+                      "value": "refresh_token"
+                    },
+                    {
+                      "key": "refresh_token",
+                      "value": "{{firebase_refresh_token}}"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const body = pm.response.json();",
+                      "if (pm.response.code === 200 && (body.idToken || body.id_token)) {",
+                      "    pm.collectionVariables.set(\"token\", body.idToken || body.id_token);",
+                      "    pm.collectionVariables.set(\"firebase_refresh_token\", body.refreshToken || body.refresh_token);",
+                      "} else {",
+                      "    pm.collectionVariables.unset(\"token\");",
+                      "    pm.collectionVariables.unset(\"firebase_refresh_token\");",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Registrar paciente en Firebase y guardar token",
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "https://identitytoolkit.googleapis.com/v1/accounts:signUp?key={{firebase_api_key}}",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{firebase_email}}\",\n  \"password\": \"{{firebase_password}}\",\n  \"returnSecureToken\": true\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const body = pm.response.json();",
+                      "if (pm.response.code === 200 && (body.idToken || body.id_token)) {",
+                      "    pm.collectionVariables.set(\"token\", body.idToken || body.id_token);",
+                      "    pm.collectionVariables.set(\"firebase_refresh_token\", body.refreshToken || body.refresh_token);",
+                      "} else {",
+                      "    pm.collectionVariables.unset(\"token\");",
+                      "    pm.collectionVariables.unset(\"firebase_refresh_token\");",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
         {
           "name": "Auth",
           "item": [
@@ -962,7 +1112,7 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "if (!pm.collectionVariables.get('token')) { pm.request.headers.upsert({ key: 'X-Usuario-Id', value: pm.collectionVariables.get('usuario_dev') }); }"
+              "if (!pm.request.url.toString().includes(\"googleapis.com\") && !pm.collectionVariables.get(\"token\")) { pm.request.headers.upsert({ key: \"X-Usuario-Id\", value: pm.collectionVariables.get(\"usuario_dev\") }); }"
             ]
           }
         }
@@ -972,6 +1122,97 @@
     {
       "name": "Endpoints utilizados para proyecto web",
       "item": [
+        {
+          "name": "Firebase Authentication",
+          "description": "Completar firebase_email y firebase_password de forma local en Postman. La API key ya identifica el proyecto. El login guarda token automáticamente. El registro crea una cuenta Firebase; GET /auth/me crea su perfil paciente en MySQL. Las cuentas médico y administrador deben ser vinculadas por Alex. No exportar contraseñas, tokens ni refresh tokens.",
+          "item": [
+            {
+              "name": "Iniciar sesión y guardar token",
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key={{firebase_api_key}}",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{firebase_email}}\",\n  \"password\": \"{{firebase_password}}\",\n  \"returnSecureToken\": true\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const body = pm.response.json();",
+                      "if (pm.response.code === 200 && (body.idToken || body.id_token)) {",
+                      "    pm.collectionVariables.set(\"token\", body.idToken || body.id_token);",
+                      "    pm.collectionVariables.set(\"firebase_refresh_token\", body.refreshToken || body.refresh_token);",
+                      "} else {",
+                      "    pm.collectionVariables.unset(\"token\");",
+                      "    pm.collectionVariables.unset(\"firebase_refresh_token\");",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Renovar token de Firebase",
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [],
+                "url": "https://securetoken.googleapis.com/v1/token?key={{firebase_api_key}}",
+                "body": {
+                  "mode": "urlencoded",
+                  "urlencoded": [
+                    {
+                      "key": "grant_type",
+                      "value": "refresh_token"
+                    },
+                    {
+                      "key": "refresh_token",
+                      "value": "{{firebase_refresh_token}}"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const body = pm.response.json();",
+                      "if (pm.response.code === 200 && (body.idToken || body.id_token)) {",
+                      "    pm.collectionVariables.set(\"token\", body.idToken || body.id_token);",
+                      "    pm.collectionVariables.set(\"firebase_refresh_token\", body.refreshToken || body.refresh_token);",
+                      "} else {",
+                      "    pm.collectionVariables.unset(\"token\");",
+                      "    pm.collectionVariables.unset(\"firebase_refresh_token\");",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
         {
           "name": "Acceso y perfil",
           "item": [

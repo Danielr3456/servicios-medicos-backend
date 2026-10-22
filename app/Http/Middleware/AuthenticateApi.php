@@ -54,7 +54,8 @@ class AuthenticateApi
     {
         try {
             $claims = $this->firebase->verify($token);
-        } catch (RuntimeException) {
+        } catch (RuntimeException $e) {
+            logger()->warning('Firebase rechazó el token.', ['motivo' => $e->getMessage()]);
             throw new AuthenticationException;
         }
 
@@ -67,6 +68,12 @@ class AuthenticateApi
         if (! $usuario && $correo && ($claims['email_verified'] ?? false)) {
             $usuario = Usuario::where('correo', $correo)->whereNull('firebase_uid')->first();
             $usuario?->update(['firebase_uid' => $uid]);
+        }
+
+        // Un correo existente no se puede vincular sin verificarlo ni apropiarse de otra cuenta.
+        // Devolver un error de acceso evita una excepción SQL por correo duplicado.
+        if (! $usuario && $correo && Usuario::where('correo', $correo)->exists()) {
+            throw new AuthenticationException('No se pudo vincular la cuenta. Verifica el correo o consulta al administrador.');
         }
 
         // Primer ingreso: se crea el perfil local como paciente.
