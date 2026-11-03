@@ -1,3 +1,16 @@
+## Historial y ajustes de la aplicación móvil
+
+El historial personal admite filtro id_estado y paginación page/per_page en GET /api/usuarios/{id}/citas. La app solicita diez citas por página. El detalle usa GET /api/citas/{id}; los ajustes usan GET y PUT /api/auth/me. Se conservan las rutas, la configuración Firebase y la colección Postman existentes.
+
+No hay migraciones ni paquetes nuevos. Con MySQL y los catálogos ya instalados, desde backend se puede ejecutar:
+
+```powershell
+php artisan citas:semilla
+php artisan citas:semilla correo-de-tu-cuenta
+```
+
+El primer comando crea perfiles locales ficticios de Omar, Enrique, Cristina y Helen con doce citas cada uno; no crea cuentas en Firebase. El segundo carga citas para una cuenta que ya inició sesión y tiene perfil en esa base. Son datos de desarrollo, las fechas son reproducibles y repetir la semilla no duplica sus citas ni elimina registros existentes. No usar migrate:fresh para probar estos cambios.
+
 ## Ejecutar la API para el equipo móvil
 
 Después de instalar las dependencias y preparar MySQL según la guía, iniciar desde esta carpeta:

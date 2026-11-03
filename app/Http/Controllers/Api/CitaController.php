@@ -41,10 +41,18 @@ class CitaController extends ApiController
             return $this->fail('No autorizado', 403);
         }
 
+        $filters = $request->validate([
+            'id_estado' => 'nullable|integer|exists:estados_cita,id_estado',
+            'page' => 'nullable|integer|min:1',
+            'per_page' => 'nullable|integer|min:1|max:100',
+        ]);
+
         $citas = Cita::with(self::RELACIONES)
             ->where('id_usuario', $idUsuario)
+            ->when($filters['id_estado'] ?? null, fn ($query, $state) => $query->where('id_estado', $state))
             ->orderByDesc('fecha_hora')
-            ->paginate($request->integer('per_page', 15));
+            ->orderByDesc('id_cita')
+            ->paginate($filters['per_page'] ?? 15);
 
         return $this->ok($citas);
     }
