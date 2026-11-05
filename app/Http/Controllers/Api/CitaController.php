@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Api;
 
 use App\Models\Cita;
 use App\Models\EstadoCita;
+use App\Models\Medico;
+use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -67,6 +69,27 @@ class CitaController extends ApiController
             'fecha_hora' => 'required|date|after:now',
             'motivo_consulta' => 'nullable|string|max:1000',
         ]);
+
+        $medico = Medico::findOrFail($data['id_medico']);
+        $fechaCita = Carbon::parse($data['fecha_hora']);
+        
+
+        // 1. Extraer límites parseados del campo 'disponibilidad'
+        $horario = $medico->horario_parsed;
+        $diaSemanaNumero = $fechaCita->dayOfWeekIso; // 1 (Lunes) a 7 (Domingo)
+        $horaCita = $fechaCita->format('H:i:s');
+
+        if (!in_array($diaSemanaNumero, $horario['dias_permitidos'])) {
+        return $this->fail("El médico {$medico->nombre_completo} no atiende en el día seleccionado. Su disponibilidad es: {$medico->disponibilidad}.", 422);
+    }
+
+    // 2. Validar rango de horas del médico
+    if ($horaCita < $horario['hora_inicio'] || $horaCita >= $horario['hora_fin']) {
+        $inicio = Carbon::parse($horario['hora_inicio'])->format('g:i A');
+        $fin = Carbon::parse($horario['hora_fin'])->format('g:i A');
+
+        return $this->fail("El horario de atención para {$medico->nombre_completo} es de {$inicio} a {$fin}.", 422);
+    }
 
         // Los pacientes solo agendan para si mismos; el admin puede agendar para otro usuario.
         $data['id_usuario'] = $user->rol === 'administrador'
