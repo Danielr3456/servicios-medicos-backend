@@ -24,7 +24,7 @@ class CitaController extends ApiController
         $citas = Cita::with(self::RELACIONES)
             ->when($user->rol === 'paciente', fn ($q) => $q->where('id_usuario', $user->id_usuario))
             ->when($user->rol === 'medico', fn ($q) => $q->where('id_medico', $user->medico?->id_medico))
-            ->when($user->rol === 'administrador' && $request->id_usuario, fn ($q, $v) => $q->where('id_usuario', $v))
+            ->when(in_array($user->rol, ['administrador', 'medico'], true) && $request->id_usuario, fn ($q, $v) => $q->where('id_usuario', $v))
             ->when($request->id_estado, fn ($q, $v) => $q->where('id_estado', $v))
             ->when($request->desde, fn ($q, $v) => $q->where('fecha_hora', '>=', $v))
             ->when($request->hasta, fn ($q, $v) => $q->where('fecha_hora', '<=', $v))

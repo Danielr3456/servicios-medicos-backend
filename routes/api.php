@@ -44,7 +44,10 @@ Route::middleware('auth.api')->group(function () {
     Route::get('/historial-medico', [HistorialMedicoController::class, 'index']);
     Route::get('/historial-medico/{historial}', [HistorialMedicoController::class, 'show']);
     Route::get('/recetas', [RecetaController::class, 'index']);
+    Route::post('/recetas', [RecetaController::class, 'store']);
     Route::get('/recetas/{receta}', [RecetaController::class, 'show']);
+    Route::put('/recetas/{receta}', [RecetaController::class, 'update']);
+    Route::delete('/recetas/{receta}', [RecetaController::class, 'destroy']);
 
     // Foro de salud
     Route::get('/foro', [ForoSaludController::class, 'index']);
