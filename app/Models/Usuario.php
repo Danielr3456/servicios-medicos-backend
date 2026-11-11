@@ -22,6 +22,7 @@ class Usuario extends Authenticatable
         'fecha_nacimiento',
         'rol',
         'firebase_uid',
+        'registro_completo',
     ];
 
     protected function casts(): array
@@ -29,6 +30,7 @@ class Usuario extends Authenticatable
         return [
             'fecha_nacimiento' => 'date',
             'contrasena' => 'hashed',
+            'registro_completo' => 'boolean'
         ];
     }
 

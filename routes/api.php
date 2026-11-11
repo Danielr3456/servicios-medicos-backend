@@ -15,7 +15,11 @@ use Illuminate\Support\Facades\Route;
 
 // Autenticacion con Firebase Auth (ver App\Http\Middleware\AuthenticateApi).
 // Header: Authorization: Bearer <ID token de Firebase>. Con FIREBASE_REQUIRE_AUTH=false la API queda abierta (dev).
+
+Route::get('/registro/especialidades', [AuthController::class, 'especialidadesRegistro']);
+
 Route::middleware('auth.api')->group(function () {
+    Route::post('/auth/registro', [AuthController::class, 'completarRegistro']);
     Route::get('/auth/me', [AuthController::class, 'me']);
     Route::put('/auth/me', [AuthController::class, 'actualizarPerfil']);
 

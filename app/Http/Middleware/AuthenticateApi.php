@@ -82,6 +82,7 @@ class AuthenticateApi
             'nombre_completo' => $claims['name'] ?? ($correo ?? 'Usuario'),
             'correo' => $correo ?? "{$uid}@firebase.local",
             'rol' => 'paciente',
+            'registro_completo' => false,
         ]);
     }
 }
