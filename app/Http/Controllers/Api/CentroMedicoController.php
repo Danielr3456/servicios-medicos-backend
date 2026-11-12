@@ -8,10 +8,10 @@ use Illuminate\Http\Request;
 
 class CentroMedicoController extends ApiController
 {
-    /** Lista completa (sin paginar) pensada para pintar pines en el mapa: id, nombre, latitud, longitud... */
+    /** Lista completa (sin paginar) pensada para pintar pines en el mapa: id, nombre, latitud, longitud y sus médicos */
     public function index(Request $request): JsonResponse
     {
-        $centros = CentroMedico::query()
+        $centros = CentroMedico::with('medicos.especialidad')
             ->when($request->id_especialidad, fn ($q, $v) => $q->whereHas(
                 'medicos', fn ($m) => $m->where('medicos.id_especialidad', $v)
             ))
