@@ -10,6 +10,7 @@ use App\Models\MedicoCentro;
 use App\Models\Usuario;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class MantenimientoController extends ApiController
@@ -48,6 +49,8 @@ class MantenimientoController extends ApiController
                 ],
             ],
             'medicos' => [
+                'centros' => ['sometimes', 'array', 'max:100'],
+                'centros.*' => ['required', 'integer', 'distinct', 'exists:centros_medicos,id_centro'],
                 'nombre_completo' => [$req, 'string', 'max:150'],
                 'id_especialidad' => [$req, 'integer', 'exists:especialidades,id_especialidad'],
                 'idioma' => [$req, 'string', 'max:100'],
@@ -114,7 +117,16 @@ class MantenimientoController extends ApiController
     public function store(Request $request, string $recurso)
     {
         $class = $this->modelo($recurso);
-        $item = $class::create($request->validate($this->reglas($request, $recurso)));
+        $data = $request->validate($this->reglas($request, $recurso));
+        $item = DB::transaction(function () use ($class, $data, $recurso) {
+            $centros = $data['centros'] ?? null;
+            unset($data['centros']);
+            $item = $class::create($data);
+            if ($recurso === 'medicos' && $centros !== null) {
+                $item->centros()->sync($centros);
+            }
+            return $item;
+        });
 
         return $this->created($item->load($this->relaciones($recurso)));
     }
@@ -123,7 +135,17 @@ class MantenimientoController extends ApiController
     {
         $class = $this->modelo($recurso);
         $item = $class::findOrFail($id);
-        $item->update($request->validate($this->reglas($request, $recurso, $item)));
+        $data = $request->validate($this->reglas($request, $recurso, $item));
+        DB::transaction(function () use ($item, $data, $recurso) {
+            $centros = $data['centros'] ?? null;
+            unset($data['centros']);
+            $item->update($data);
+            // Si el cliente omite centros, conservar las asignaciones existentes.
+            // sync conserva el horario de las asignaciones que siguen seleccionadas.
+            if ($recurso === 'medicos' && $centros !== null) {
+                $item->centros()->sync($centros);
+            }
+        });
 
         return $this->ok($item->load($this->relaciones($recurso)), 'Actualizado correctamente');
     }

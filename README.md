@@ -91,3 +91,9 @@ If you discover a security vulnerability within Laravel, please send an e-mail t
 ## License
 
 The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+
+## Centros del médico desde el CRUD móvil
+
+POST /api/admin/medicos y PUT /api/admin/medicos/{id} aceptan el campo opcional centros: un arreglo de IDs de centros existentes, sin duplicados. Se guarda junto al perfil dentro de una transacción. En edición, omitir centros conserva las asignaciones; enviar [] las retira. Las asignaciones conservadas mantienen su horario. Esto no elimina centros ni citas y no necesita tablas ni migraciones adicionales.
+
+El móvil nuevo utiliza estos mismos endpoints y el token Firebase de una cuenta administradora. Actualizar este backend antes de probar la asignación de centros desde la app. El registro por roles de los avances previos sí requiere sus migraciones pendientes: ejecutar php artisan migrate, sin migrate:fresh.
