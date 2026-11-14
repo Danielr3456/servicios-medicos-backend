@@ -21,12 +21,12 @@ class CitaController extends ApiController
         $user = $request->user();
 
         $citas = Cita::with(self::RELACIONES)
-            ->when($user->rol === 'paciente', fn ($q) => $q->where('id_usuario', $user->id_usuario))
-            ->when($user->rol === 'medico', fn ($q) => $q->where('id_medico', $user->medico?->id_medico))
-            ->when(in_array($user->rol, ['administrador', 'medico'], true) && $request->id_usuario, fn ($q, $v) => $q->where('id_usuario', $v))
-            ->when($request->id_estado, fn ($q, $v) => $q->where('id_estado', $v))
-            ->when($request->desde, fn ($q, $v) => $q->where('fecha_hora', '>=', $v))
-            ->when($request->hasta, fn ($q, $v) => $q->where('fecha_hora', '<=', $v))
+            ->when($user->rol === 'paciente', fn($q) => $q->where('id_usuario', $user->id_usuario))
+            ->when($user->rol === 'medico', fn($q) => $q->where('id_medico', $user->medico?->id_medico))
+            ->when(in_array($user->rol, ['administrador', 'medico'], true) && $request->id_usuario, fn($q, $v) => $q->where('id_usuario', $v))
+            ->when($request->id_estado, fn($q, $v) => $q->where('id_estado', $v))
+            ->when($request->desde, fn($q, $v) => $q->where('fecha_hora', '>=', $v))
+            ->when($request->hasta, fn($q, $v) => $q->where('fecha_hora', '<=', $v))
             ->orderByDesc('fecha_hora')
             ->paginate($request->integer('per_page', 15));
 
@@ -50,7 +50,7 @@ class CitaController extends ApiController
 
         $citas = Cita::with(self::RELACIONES)
             ->where('id_usuario', $idUsuario)
-            ->when($filters['id_estado'] ?? null, fn ($query, $state) => $query->where('id_estado', $state))
+            ->when($filters['id_estado'] ?? null, fn($query, $state) => $query->where('id_estado', $state))
             ->orderByDesc('fecha_hora')
             ->orderByDesc('id_cita')
             ->paginate($filters['per_page'] ?? 15);
@@ -67,6 +67,10 @@ class CitaController extends ApiController
             'id_medico' => 'required|integer|exists:medicos,id_medico',
             'fecha_hora' => 'required|date|after:now',
             'motivo_consulta' => 'nullable|string|max:1000',
+        ], [
+            'medico_id.required' => 'Debe seleccionar un médico.',
+            'fecha_hora.after' => 'La cita debe programarse para una fecha y hora futuras.',
+            'motivo.required' => 'El motivo de la consulta es obligatorio.',
         ]);
 
         $medico = Medico::findOrFail($data['id_medico']);
