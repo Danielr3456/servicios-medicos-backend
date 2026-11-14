@@ -8,9 +8,12 @@ use App\Models\Receta;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use App\Services\NotificacionService;
 
 class RecetaController extends ApiController
 {
+    public function __construct(private NotificacionService $notificaciones) {}
+
     private const RELACIONES = ['detalles.medicamento', 'cita.medico', 'usuario:id_usuario,nombre_completo'];
 
     /**
@@ -92,15 +95,13 @@ class RecetaController extends ApiController
             return $receta;
         });
 
-        return $this->created($receta->load(self::RELACIONES), 'Receta emitida');
+        $receta->load(self::RELACIONES);
+
+        $this->notificaciones->avisarReceta($receta, $user);
+
+        return $this->created($receta, 'Receta emitida');
     }
 
-    /**
-     * UPDATE: cambia las indicaciones y reemplaza la lista de medicamentos.
-     * La cita, el paciente y la fecha de emision no cambian.
-     *
-     * Body: { "indicaciones_generales": "...", "medicamentos": [ { ... } ] }
-     */
     public function update(Request $request, Receta $receta): JsonResponse
     {
         if (! $this->puedeGestionar($request, $receta)) {
@@ -118,7 +119,6 @@ class RecetaController extends ApiController
         return $this->ok($receta->fresh(self::RELACIONES), 'Receta actualizada');
     }
 
-    /** DELETE: elimina la receta y sus medicamentos (detalle_receta tiene ON DELETE CASCADE). */
     public function destroy(Request $request, Receta $receta): JsonResponse
     {
         if (! $this->puedeGestionar($request, $receta)) {
@@ -133,7 +133,6 @@ class RecetaController extends ApiController
         return $this->ok(null, 'Receta eliminada');
     }
 
-    /** Reglas compartidas por store y update. */
     private function reglas(): array
     {
         return [
@@ -146,7 +145,6 @@ class RecetaController extends ApiController
         ];
     }
 
-    /** Ver: administrador, el medico de la cita o el paciente dueño. */
     private function puedeVer(Request $request, Receta $receta): bool
     {
         $user = $request->user();
@@ -158,7 +156,6 @@ class RecetaController extends ApiController
         };
     }
 
-    /** Modificar o eliminar: administrador o el medico de la cita (nunca el paciente). */
     private function puedeGestionar(Request $request, Receta $receta): bool
     {
         return match ($request->user()->rol) {

@@ -4,12 +4,15 @@ namespace App\Http\Controllers\Api;
 
 use App\Models\Conversacion;
 use App\Models\MensajeChat;
+use App\Services\NotificacionService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 
 class ChatController extends ApiController
 {
-    /** Conversaciones del paciente (o del medico, segun el rol). */
+    public function __construct(private NotificacionService $notificaciones) {}
+
     public function conversaciones(Request $request): JsonResponse
     {
         $user = $request->user();
@@ -23,7 +26,6 @@ class ChatController extends ApiController
         return $this->ok($conversaciones);
     }
 
-    /** Inicia (o reutiliza) la conversacion paciente <-> medico. */
     public function iniciar(Request $request): JsonResponse
     {
         $data = $request->validate(['id_medico' => 'required|integer|exists:medicos,id_medico']);
@@ -71,7 +73,29 @@ class ChatController extends ApiController
             'leido' => false,
         ]);
 
+        $this->avisarMensaje($request, $conversacion, $mensaje);
+
         return $this->created($mensaje, 'Mensaje enviado');
+    }
+
+    /** Avisa a la otra parte de la conversación de que tiene un mensaje nuevo. */
+    private function avisarMensaje(Request $request, Conversacion $conversacion, MensajeChat $mensaje): void
+    {
+        $user = $request->user();
+        $conversacion->loadMissing('medico');
+
+        // Si escribe el médico, avisa al paciente; si escribe el paciente, avisa al usuario del médico.
+        $destino = $user->rol === 'medico'
+            ? $conversacion->id_usuario
+            : $conversacion->medico?->id_usuario;
+
+        $this->notificaciones->enviar(
+            $destino,
+            'chat',
+            'Mensaje de '.$user->nombre_completo,
+            Str::limit($mensaje->contenido, 120),
+            ['id_conversacion' => $conversacion->id_conversacion],
+        );
     }
 
     private function remitente(Request $request): string

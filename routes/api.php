@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\HistorialMedicoController;
 use App\Http\Controllers\Api\MedicoController;
 use App\Http\Controllers\Api\RecetaController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Api\NotificacionController;
 
 // Todas las rutas llevan el prefijo /api (ej: http://localhost:8000/api/medicos)
 
@@ -59,6 +60,17 @@ Route::middleware('auth.api')->group(function () {
     Route::get('/foro/{publicacion}', [ForoSaludController::class, 'show']);
     Route::put('/foro/{publicacion}', [ForoSaludController::class, 'update']);
     Route::delete('/foro/{publicacion}', [ForoSaludController::class, 'destroy']);
+
+    // Notificaciones (bandeja, push y avisos manuales)
+    Route::get('/notificaciones', [NotificacionController::class, 'index']);
+    Route::get('/notificaciones/no-leidas', [NotificacionController::class, 'contador']);
+    Route::get('/notificaciones/destinatarios', [NotificacionController::class, 'destinatarios']);
+    Route::post('/notificaciones/enviar', [NotificacionController::class, 'enviar']);
+    Route::post('/notificaciones/leer-todas', [NotificacionController::class, 'marcarTodas']);
+    Route::post('/notificaciones/dispositivos', [NotificacionController::class, 'registrarDispositivo']);
+    Route::post('/notificaciones/dispositivos/eliminar', [NotificacionController::class, 'eliminarDispositivo']);
+    Route::patch('/notificaciones/{notificacion}/leida', [NotificacionController::class, 'marcarLeida']);
+    Route::delete('/notificaciones/{notificacion}', [NotificacionController::class, 'destroy']);
 
     // Chat paciente <-> medico
     Route::get('/conversaciones', [ChatController::class, 'conversaciones']);

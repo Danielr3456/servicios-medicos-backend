@@ -2,6 +2,7 @@
 
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Schedule;
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
@@ -28,3 +29,10 @@ Artisan::command('citas:semilla {correo?}', function () {
         return 1;
     }
 })->purpose('Cargar citas de semilla del equipo o de una cuenta registrada sin borrar datos');
+
+Artisan::command('citas:recordatorios', function () {
+    $enviados = app(\App\Services\NotificacionService::class)->enviarRecordatorios();
+    $this->info($enviados.' recordatorios de cita enviados.');
+})->purpose('Avisa a pacientes y médicos de las citas de las próximas 24 horas');
+
+Schedule::command('citas:recordatorios')->everyFifteenMinutes()->withoutOverlapping();

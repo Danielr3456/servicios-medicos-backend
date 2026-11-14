@@ -5,18 +5,17 @@ namespace App\Http\Controllers\Api;
 use App\Models\Cita;
 use App\Models\EstadoCita;
 use App\Models\Medico;
+use App\Services\NotificacionService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class CitaController extends ApiController
 {
+    public function __construct(private NotificacionService $notificaciones) {}
+
     private const RELACIONES = ['medico.especialidad', 'estado', 'usuario:id_usuario,nombre_completo,correo,telefono'];
 
-    /**
-     * Citas segun el rol: paciente = las suyas, medico = las que atiende, administrador = todas.
-     * Filtros opcionales: id_estado, desde, hasta, id_usuario (solo admin).
-     */
     public function index(Request $request): JsonResponse
     {
         $user = $request->user();
@@ -72,26 +71,22 @@ class CitaController extends ApiController
 
         $medico = Medico::findOrFail($data['id_medico']);
         $fechaCita = Carbon::parse($data['fecha_hora']);
-        
 
-        // 1. Extraer límites parseados del campo 'disponibilidad'
         $horario = $medico->horario_parsed;
         $diaSemanaNumero = $fechaCita->dayOfWeekIso; // 1 (Lunes) a 7 (Domingo)
         $horaCita = $fechaCita->format('H:i:s');
 
-        if (!in_array($diaSemanaNumero, $horario['dias_permitidos'])) {
-        return $this->fail("El médico {$medico->nombre_completo} no atiende en el día seleccionado. Su disponibilidad es: {$medico->disponibilidad}.", 422);
-    }
+        if (! in_array($diaSemanaNumero, $horario['dias_permitidos'])) {
+            return $this->fail("El médico {$medico->nombre_completo} no atiende en el día seleccionado. Su disponibilidad es: {$medico->disponibilidad}.", 422);
+        }
 
-    // 2. Validar rango de horas del médico
-    if ($horaCita < $horario['hora_inicio'] || $horaCita >= $horario['hora_fin']) {
-        $inicio = Carbon::parse($horario['hora_inicio'])->format('g:i A');
-        $fin = Carbon::parse($horario['hora_fin'])->format('g:i A');
+        if ($horaCita < $horario['hora_inicio'] || $horaCita >= $horario['hora_fin']) {
+            $inicio = Carbon::parse($horario['hora_inicio'])->format('g:i A');
+            $fin = Carbon::parse($horario['hora_fin'])->format('g:i A');
 
-        return $this->fail("El horario de atención para {$medico->nombre_completo} es de {$inicio} a {$fin}.", 422);
-    }
+            return $this->fail("El horario de atención para {$medico->nombre_completo} es de {$inicio} a {$fin}.", 422);
+        }
 
-        // Los pacientes solo agendan para si mismos; el admin puede agendar para otro usuario.
         $data['id_usuario'] = $user->rol === 'administrador'
             ? ($data['id_usuario'] ?? $user->id_usuario)
             : $user->id_usuario;
@@ -110,8 +105,11 @@ class CitaController extends ApiController
         $data['id_estado'] = EstadoCita::where('nombre_estado', 'Pendiente')->value('id_estado');
 
         $cita = Cita::create($data);
+        $cita->load(self::RELACIONES);
 
-        return $this->created($cita->load(self::RELACIONES), 'Cita agendada');
+        $this->notificaciones->avisarCita($cita, $user, 'creada');
+
+        return $this->created($cita, 'Cita agendada');
     }
 
     public function show(Request $request, Cita $cita): JsonResponse
@@ -123,7 +121,6 @@ class CitaController extends ApiController
         return $this->ok($cita->load([...self::RELACIONES, 'receta.detalles.medicamento']));
     }
 
-    /** Reprogramar la cita o editar el motivo. */
     public function update(Request $request, Cita $cita): JsonResponse
     {
         if (! $this->puedeVer($request, $cita)) {
@@ -136,11 +133,15 @@ class CitaController extends ApiController
         ]);
 
         $cita->update($data);
+        $cita->load(self::RELACIONES);
 
-        return $this->ok($cita->load(self::RELACIONES), 'Cita actualizada');
+        if ($cita->wasChanged('fecha_hora')) {
+            $this->notificaciones->avisarCita($cita, $request->user(), 'reprogramada');
+        }
+
+        return $this->ok($cita, 'Cita actualizada');
     }
 
-    /** PATCH /citas/{cita}/estado. El paciente solo puede cancelar. */
     public function cambiarEstado(Request $request, Cita $cita): JsonResponse
     {
         if (! $this->puedeVer($request, $cita)) {
@@ -158,8 +159,14 @@ class CitaController extends ApiController
         }
 
         $cita->update(['id_estado' => $data['id_estado']]);
+        $cita->load(self::RELACIONES);
 
-        return $this->ok($cita->load(self::RELACIONES), 'Estado actualizado');
+        // NOTIFICACIÓN: solo si el estado realmente cambió
+        if ($cita->wasChanged('id_estado')) {
+            $this->notificaciones->avisarCita($cita, $request->user(), 'estado');
+        }
+
+        return $this->ok($cita, 'Estado actualizado');
     }
 
     public function destroy(Request $request, Cita $cita): JsonResponse
