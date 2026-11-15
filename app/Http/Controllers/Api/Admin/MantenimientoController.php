@@ -65,8 +65,8 @@ class MantenimientoController extends ApiController
             'centros-medicos' => [
                 'nombre_centro' => [$req, 'string', 'max:150'],
                 'direccion' => [$req, 'string', 'max:255'],
-                'latitud' => [$req, 'numeric', 'between:-90,90'],
-                'longitud' => [$req, 'numeric', 'between:-180,180'],
+                'latitud' => ['nullable', 'numeric', 'between:-90,90'],
+                'longitud' => ['nullable', 'numeric', 'between:-180,180'],
                 'telefono_contacto' => ['nullable', 'string', 'max:20'],
             ],
             'asignaciones' => [
@@ -93,17 +93,31 @@ class MantenimientoController extends ApiController
 
     public function index(Request $request, string $recurso)
     {
-        $data = $request->validate([
+        $rules = [
             'per_page' => 'nullable|integer|min:1|max:100',
             'page' => 'nullable|integer|min:1',
-        ]);
+        ];
+        if ($recurso === 'medicos') {
+            $rules += [
+                'nombre' => 'nullable|string|max:150',
+                'id_especialidad' => 'nullable|integer|exists:especialidades,id_especialidad',
+            ];
+        }
+        $data = $request->validate($rules);
         $class = $this->modelo($recurso);
+        $query = $class::with($this->relaciones($recurso))
+            ->when(
+                $recurso === 'medicos' && !empty($data['nombre']),
+                fn($q) => $q->where('nombre_completo', 'like', '%' . $data['nombre'] . '%'),
+            )
+            ->when(
+                $recurso === 'medicos' && !empty($data['id_especialidad']),
+                fn($q) => $q->where('id_especialidad', $data['id_especialidad']),
+            )
+            ->orderBy((new $class())->getKeyName());
 
         return $this->ok(
-            $class
-                ::with($this->relaciones($recurso))
-                ->orderBy((new $class())->getKeyName())
-                ->paginate($data['per_page'] ?? 15),
+            $query->paginate($data['per_page'] ?? 15),
         );
     }
 

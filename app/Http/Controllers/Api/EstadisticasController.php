@@ -12,12 +12,13 @@ use Illuminate\Support\Facades\DB;
 
 class EstadisticasController extends ApiController
 {
-    /** Datos para las gráficas médicas en la app */
+    /** Datos para las grÃ¡ficas mÃ©dicas en la app */
     public function resumen(Request $request): JsonResponse
     {
         $user = $request->user();
         $esMedico = $user->rol === 'medico';
         $idMedico = $esMedico ? $user->medico?->id_medico : null;
+        if ($esMedico && !$idMedico) return $this->fail('No hay perfil médico asociado.', 403);
 
         // 1. Citas por estado (Pendiente, Completada, Cancelada)
         $citasPorEstado = Cita::query()
@@ -28,7 +29,7 @@ class EstadisticasController extends ApiController
             ->groupBy('estados_cita.nombre_estado')
             ->get();
 
-        // 2. Top 5 Medicamentos más recetados
+        // 2. Top 5 Medicamentos mÃ¡s recetados
         $medicamentosTop = DetalleReceta::query()
             ->join('recetas', 'detalle_receta.id_receta', '=', 'recetas.id_receta')
             ->join('citas', 'recetas.id_cita', '=', 'citas.id_cita')
@@ -43,6 +44,7 @@ class EstadisticasController extends ApiController
 
         // 3. Totales generales
         $totalPacientes = Cita::when($esMedico && $idMedico, fn($q) => $q->where('id_medico', $idMedico))
+            ->when(!$esMedico, fn($q) => $q->where('id_usuario', $user->id_usuario))
             ->distinct('id_usuario')
             ->count('id_usuario');
 
@@ -58,7 +60,7 @@ class EstadisticasController extends ApiController
         ]);
     }
 
-    /** Guardar registro de consulta y resultados de pruebas desde el médico */
+    /** Guardar registro de consulta y resultados de pruebas desde el mÃ©dico */
     public function registrarConsulta(Request $request): JsonResponse
 {
     $data = $request->validate([
@@ -70,6 +72,10 @@ class EstadisticasController extends ApiController
     ]);
 
     $cita = Cita::findOrFail($data['id_cita']);
+    $usuario = $request->user();
+    if ($usuario->rol !== 'administrador' && !($usuario->rol === 'medico' && (int) $usuario->medico?->id_medico === (int) $cita->id_medico)) {
+        return $this->fail('No autorizado para registrar esta consulta.', 403);
+    }
 
     $tipoRegistroId = DB::table('tipos_registro')->value('id_tipo_registro') ?? 1;
 
@@ -96,6 +102,6 @@ class EstadisticasController extends ApiController
         $cita->update(['id_estado' => $completada]);
     }
 
-    return $this->created($registro, 'Registro clínico y resultados guardados');
+    return $this->created($registro, 'Registro clÃ­nico y resultados guardados');
 }
 }

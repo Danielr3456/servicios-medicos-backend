@@ -21,7 +21,12 @@ class ForoSaludTest extends TestCase
     private function como(Usuario|string $quien): Usuario
     {
         $usuario = $quien instanceof Usuario ? $quien : Usuario::where('rol', $quien)->firstOrFail();
-        $this->withHeader('X-Usuario-Id', (string) $usuario->id_usuario);
+        $uid = 'prueba-'.$usuario->id_usuario;
+        $usuario->update(['firebase_uid' => $uid]);
+        $verificador = \Mockery::mock(\App\Services\FirebaseTokenVerifier::class);
+        $verificador->shouldReceive('verify')->andReturn(['sub' => $uid]);
+        $this->app->instance(\App\Services\FirebaseTokenVerifier::class, $verificador);
+        $this->withToken('firebase-de-prueba');
 
         return $usuario;
     }
@@ -53,7 +58,8 @@ class ForoSaludTest extends TestCase
             ->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.titulo', 'Migraña frecuente');
 
-        $this->getJson('/api/foro?mias=1')->assertOk()->assertJsonCount(1, 'data');
+        $propias = ForoSalud::where('id_usuario', Usuario::where('rol', 'paciente')->firstOrFail()->id_usuario)->count();
+        $this->getJson('/api/foro?mias=1')->assertOk()->assertJsonCount($propias, 'data');
     }
 
     public function test_comentar_incrementa_contador_y_avisa_al_autor(): void

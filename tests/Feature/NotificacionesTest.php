@@ -29,7 +29,12 @@ class NotificacionesTest extends TestCase
     private function como(string $rol): Usuario
     {
         $usuario = Usuario::where('rol', $rol)->firstOrFail();
-        $this->withHeader('X-Usuario-Id', (string) $usuario->id_usuario);
+        $uid = 'prueba-'.$usuario->id_usuario;
+        $usuario->update(['firebase_uid' => $uid]);
+        $verificador = \Mockery::mock(\App\Services\FirebaseTokenVerifier::class);
+        $verificador->shouldReceive('verify')->andReturn(['sub' => $uid]);
+        $this->app->instance(\App\Services\FirebaseTokenVerifier::class, $verificador);
+        $this->withToken('firebase-de-prueba');
 
         return $usuario;
     }

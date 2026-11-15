@@ -23,7 +23,7 @@ class CitaController extends ApiController
         $citas = Cita::with(self::RELACIONES)
             ->when($user->rol === 'paciente', fn($q) => $q->where('id_usuario', $user->id_usuario))
             ->when($user->rol === 'medico', fn($q) => $q->where('id_medico', $user->medico?->id_medico))
-            ->when(in_array($user->rol, ['administrador', 'medico'], true) && $request->id_usuario, fn($q, $v) => $q->where('id_usuario', $v))
+            ->when(in_array($user->rol, ['administrador', 'medico'], true) && $request->id_usuario, fn($q) => $q->where('id_usuario', $request->id_usuario))
             ->when($request->id_estado, fn($q, $v) => $q->where('id_estado', $v))
             ->when($request->desde, fn($q, $v) => $q->where('fecha_hora', '>=', $v))
             ->when($request->hasta, fn($q, $v) => $q->where('fecha_hora', '<=', $v))
@@ -140,6 +140,14 @@ class CitaController extends ApiController
             'motivo_consulta' => 'sometimes|nullable|string|max:1000',
         ]);
 
+        if (isset($data['fecha_hora'])) {
+            $data['fecha_hora'] = \Illuminate\Support\Carbon::parse($data['fecha_hora'])->toDateTimeString();
+            $cancelada = EstadoCita::where('nombre_estado', 'Cancelada')->value('id_estado');
+            if ($cita->id_estado !== $cancelada && $this->horarioOcupado($cita, $data['fecha_hora'])) {
+                return $this->fail('El médico ya tiene una cita en ese horario', 409);
+            }
+        }
+
         $cita->update($data);
         $cita->load(self::RELACIONES);
 
@@ -157,13 +165,17 @@ class CitaController extends ApiController
         }
 
         $data = $request->validate(['id_estado' => 'required|integer|exists:estados_cita,id_estado']);
+        $cancelada = EstadoCita::where('nombre_estado', 'Cancelada')->value('id_estado');
 
         if ($request->user()->rol === 'paciente') {
-            $cancelada = EstadoCita::where('nombre_estado', 'Cancelada')->value('id_estado');
-
             if ((int) $data['id_estado'] !== $cancelada) {
                 return $this->fail('Los pacientes solo pueden cancelar sus citas', 403);
             }
+        }
+
+        $cancelada = EstadoCita::where('nombre_estado', 'Cancelada')->value('id_estado');
+        if ((int) $data['id_estado'] !== (int) $cancelada && $this->horarioOcupado($cita, $cita->fecha_hora)) {
+            return $this->fail('El médico ya tiene una cita en ese horario', 409);
         }
 
         $cita->update(['id_estado' => $data['id_estado']]);
@@ -186,6 +198,17 @@ class CitaController extends ApiController
         $cita->delete();
 
         return $this->ok(null, 'Cita eliminada');
+    }
+
+    private function horarioOcupado(Cita $cita, $fecha): bool
+    {
+        $cancelada = EstadoCita::where('nombre_estado', 'Cancelada')->value('id_estado');
+
+        return Cita::where('id_medico', $cita->id_medico)
+            ->where('id_cita', '!=', $cita->id_cita)
+            ->where('fecha_hora', $fecha)
+            ->where('id_estado', '!=', $cancelada)
+            ->exists();
     }
 
     private function puedeVer(Request $request, Cita $cita): bool

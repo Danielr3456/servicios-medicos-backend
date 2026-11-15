@@ -110,15 +110,10 @@ class FirebaseAuthTest extends TestCase
             ->assertOk()->assertJsonPath('data.telefono', '5551234567');
     }
 
-    public function test_modo_desarrollo_abre_la_api_y_usa_x_usuario_id(): void
+    public function test_identidad_por_header_no_permite_acceso(): void
     {
-        config(['firebase.require_auth' => false]);
-        $admin = Usuario::create(['nombre_completo' => 'Adm', 'correo' => 'a@a.com', 'rol' => 'administrador']);
-        Usuario::create(['nombre_completo' => 'Pac', 'correo' => 'p@p.com', 'rol' => 'paciente']);
-
-        $this->getJson('/api/auth/me')->assertOk()->assertJsonPath('data.rol', 'paciente');
-        $this->withHeader('X-Usuario-Id', (string) $admin->id_usuario)->getJson('/api/auth/me')
-            ->assertOk()->assertJsonPath('data.rol', 'administrador');
+        $this->withHeader('X-Usuario-Id', '1')->getJson('/api/auth/me')->assertUnauthorized();
+        $this->getJson('/api/admin/resumen')->assertUnauthorized();
     }
 
     public function test_con_auth_obligatoria_sin_token_da_401(): void
@@ -166,4 +161,56 @@ class FirebaseAuthTest extends TestCase
         $this->assertSame('otro-uid', $user->fresh()->firebase_uid);
         $this->assertDatabaseCount('usuarios', 1);
     }
+    public function test_comando_asigna_administrador_solo_a_cuenta_vinculada(): void
+    {
+        $user = Usuario::create(['nombre_completo' => 'Equipo', 'correo' => 'equipo@test.com', 'rol' => 'paciente', 'firebase_uid' => 'uid-equipo']);
+        $this->artisan('usuarios:administrador', ['correo' => 'equipo@test.com'])->assertExitCode(0);
+        $this->assertSame('administrador', $user->fresh()->rol);
+    }
+
+    public function test_comando_no_promueve_usuario_sin_firebase(): void
+    {
+        $user = Usuario::create(['nombre_completo' => 'Sin vincular', 'correo' => 'sin@test.com', 'rol' => 'paciente']);
+        $this->artisan('usuarios:administrador', ['correo' => 'sin@test.com'])->assertExitCode(1);
+        $this->assertSame('paciente', $user->fresh()->rol);
+    }
+
+    public function test_crear_admin_crea_cuenta_sin_necesitar_movil(): void
+    {
+        config(['firebase.web_api_key' => 'test-key']);
+        Http::fake(['identitytoolkit.googleapis.com/*' => Http::response(['idToken' => $this->token()])]);
+        $this->artisan('usuarios:crear-admin')
+            ->expectsQuestion('Correo electrónico', 'nuevo@correo.com')
+            ->expectsQuestion('Nombre completo', 'Equipo Web')
+            ->expectsQuestion('Contraseña de Firebase (no se muestra al escribir)', 'password-prueba')
+            ->assertExitCode(0);
+        $this->assertDatabaseHas('usuarios', ['firebase_uid' => 'uid-123', 'rol' => 'administrador', 'nombre_completo' => 'Equipo Web']);
+    }
+
+    public function test_crear_admin_no_promueve_si_firebase_rechaza_password(): void
+    {
+        config(['firebase.web_api_key' => 'test-key']);
+        Http::fake(['identitytoolkit.googleapis.com/*' => Http::response(['error' => ['message' => 'INVALID_LOGIN_CREDENTIALS']], 400)]);
+        $this->artisan('usuarios:crear-admin')
+            ->expectsQuestion('Correo electrónico', 'nuevo@correo.com')
+            ->expectsQuestion('Nombre completo', 'Equipo Web')
+            ->expectsQuestion('Contraseña de Firebase (no se muestra al escribir)', 'password-prueba')
+            ->assertExitCode(1);
+        $this->assertDatabaseCount('usuarios', 0);
+    }
+
+    public function test_crear_admin_reutiliza_cuenta_firebase_existente(): void
+    {
+        config(['firebase.web_api_key' => 'test-key']);
+        Http::fake(['identitytoolkit.googleapis.com/*' => Http::sequence()
+            ->push(['error' => ['message' => 'EMAIL_EXISTS']], 400)
+            ->push(['idToken' => $this->token()])]);
+        $this->artisan('usuarios:crear-admin')
+            ->expectsQuestion('Correo electrónico', 'nuevo@correo.com')
+            ->expectsQuestion('Nombre completo', 'Equipo Web')
+            ->expectsQuestion('Contraseña de Firebase (no se muestra al escribir)', 'password-prueba')
+            ->assertExitCode(0);
+        $this->assertDatabaseHas('usuarios', ['firebase_uid' => 'uid-123', 'rol' => 'administrador']);
+    }
+
 }

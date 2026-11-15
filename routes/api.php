@@ -18,8 +18,7 @@ use App\Http\Controllers\Api\EstadisticasController;
 // Todas las rutas llevan el prefijo /api (ej: http://localhost:8000/api/medicos)
 
 // Autenticacion con Firebase Auth (ver App\Http\Middleware\AuthenticateApi).
-// Header: Authorization: Bearer <ID token de Firebase>. Con FIREBASE_REQUIRE_AUTH=false la API queda abierta (dev).
-
+// Header obligatorio: Authorization: Bearer <ID token de Firebase>.
 Route::get('/registro/especialidades', [AuthController::class, 'especialidadesRegistro']);
 
 Route::middleware('auth.api')->group(function () {

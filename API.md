@@ -88,11 +88,11 @@ Prefijo `/api/admin`, siempre requiere rol administrador, también en desarrollo
 - GET/PUT/DELETE de cada recurso con `/{id}`.
 - GET `usuarios?rol=paciente|medico|administrador&q=...&per_page=15`: solo datos mínimos para selectores; no crea cuentas ni cambia roles.
 - GET `resumen`: totales y citas por estado.
-- GET `reportes/citas`: filas paginadas con médico, paciente y estado.
+- GET `reportes/citas`: filas paginadas con médico, paciente y estado; también filtra por `id_cita`.
 - Reporte/resumen aceptan `desde`, `hasta` (YYYY-MM-DD), `id_estado`, `id_medico`. Fechas incluyen todo el día. Los totales de médicos/centros/especialidades del resumen son globales; las cifras de citas respetan filtros.
-- Listados admin admiten per_page 1–100. Mantienen `{success,message,data,meta}`.
+- GET `medicos` también acepta `nombre` e `id_especialidad`; los listados admiten per_page 1–100 y mantienen `{success,message,data,meta}`.
 - PUT admite campos parciales; las reglas de alta están en MantenimientoController. id_usuario del médico es opcional y debe ser cuenta con rol medico, sin otro médico vinculado.
 - DELETE devuelve 409 cuando hay relaciones que requieren conservar el registro. No elimina citas ni conversaciones en cascada. Retirar asignaciones es una acción explícita.
+- PUT `/citas/{id}` y PATCH `/citas/{id}/estado` devuelven 409 si la operación deja al médico con dos citas activas en el mismo horario.
 - Las rutas móviles existentes se conservaron. La contraseña local se ocultó en la serialización del modelo Usuario.
 - Postman: importar `backend/postman/ServiciosMedicos.postman_collection.json`. Nueva carpeta «Administración web», admin_dev=1, id_admin=ID del recurso. Con Firebase usar token administrador; la cabecera de desarrollo se ignora cuando hay token.
-

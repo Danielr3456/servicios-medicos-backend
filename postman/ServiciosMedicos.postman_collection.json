@@ -1,7 +1,7 @@
 {
   "info": {
-    "name": "Servicios Medicos a Distancia - API",
-    "description": "API compartida de Servicios Médicos. En este repositorio Backend-laravel, ejecutar php artisan serve y usar http://127.0.0.1:8000/api. Dos carpetas principales separan las solicitudes de móvil y web. Si se inicia la API con otro puerto, ajustar base_url en Postman. Desarrollo: token vacío, usuario_dev para móvil y admin_dev para web. Con Firebase activo se requiere un token válido con el rol correspondiente.",
+    "name": "Salud Cerca Web - API",
+    "description": "Colección del proyecto SERVICIOS-MEDICOS-WEB. Ejecutar backend con php artisan serve --port=8002. base_url ya está configurada en http://127.0.0.1:8002/api. Primero iniciar sesión en Firebase Authentication; el token se guarda automáticamente y se envía por Bearer en las peticiones.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -17,7 +17,7 @@
   "variable": [
     {
       "key": "base_url",
-      "value": "http://127.0.0.1:8000/api"
+      "value": "http://127.0.0.1:8002/api"
     },
     {
       "key": "token",
@@ -25,14 +25,6 @@
     },
     {
       "key": "id_cita",
-      "value": "1"
-    },
-    {
-      "key": "usuario_dev",
-      "value": "2"
-    },
-    {
-      "key": "admin_dev",
       "value": "1"
     },
     {
@@ -1106,18 +1098,8 @@
           ]
         }
       ],
-      "event": [
-        {
-          "listen": "prerequest",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "if (!pm.request.url.toString().includes(\"googleapis.com\") && !pm.collectionVariables.get(\"token\")) { pm.request.headers.upsert({ key: \"X-Usuario-Id\", value: pm.collectionVariables.get(\"usuario_dev\") }); }"
-            ]
-          }
-        }
-      ],
-      "description": "Solicitudes de la app móvil. En desarrollo se usa usuario_dev (2=paciente, 3=médico). Con Firebase, usar token del usuario correspondiente."
+      "event": [],
+      "description": "Peticiones con token Firebase del usuario correspondiente. Las operaciones administrativas requieren rol administrador."
     },
     {
       "name": "Endpoints utilizados para proyecto web",
@@ -1224,11 +1206,6 @@
                   {
                     "key": "Accept",
                     "value": "application/json"
-                  },
-                  {
-                    "key": "X-Usuario-Id",
-                    "value": "{{admin_dev}}",
-                    "type": "text"
                   }
                 ],
                 "url": {
@@ -1257,11 +1234,6 @@
                   {
                     "key": "Accept",
                     "value": "application/json"
-                  },
-                  {
-                    "key": "X-Usuario-Id",
-                    "value": "{{admin_dev}}",
-                    "type": "text"
                   }
                 ],
                 "url": {
@@ -1284,11 +1256,6 @@
                   {
                     "key": "Accept",
                     "value": "application/json"
-                  },
-                  {
-                    "key": "X-Usuario-Id",
-                    "value": "{{admin_dev}}",
-                    "type": "text"
                   }
                 ],
                 "url": {
@@ -1314,10 +1281,6 @@
                 "method": "GET",
                 "header": [
                   {
-                    "key": "X-Usuario-Id",
-                    "value": "{{admin_dev}}"
-                  },
-                  {
                     "key": "Accept",
                     "value": "application/json"
                   }
@@ -1330,10 +1293,6 @@
               "request": {
                 "method": "GET",
                 "header": [
-                  {
-                    "key": "X-Usuario-Id",
-                    "value": "{{admin_dev}}"
-                  },
                   {
                     "key": "Accept",
                     "value": "application/json"
@@ -1353,10 +1312,6 @@
                 "method": "GET",
                 "header": [
                   {
-                    "key": "X-Usuario-Id",
-                    "value": "{{admin_dev}}"
-                  },
-                  {
                     "key": "Accept",
                     "value": "application/json"
                   }
@@ -1369,10 +1324,6 @@
               "request": {
                 "method": "POST",
                 "header": [
-                  {
-                    "key": "X-Usuario-Id",
-                    "value": "{{admin_dev}}"
-                  },
                   {
                     "key": "Accept",
                     "value": "application/json"
@@ -1400,10 +1351,6 @@
                 "method": "GET",
                 "header": [
                   {
-                    "key": "X-Usuario-Id",
-                    "value": "{{admin_dev}}"
-                  },
-                  {
                     "key": "Accept",
                     "value": "application/json"
                   }
@@ -1416,10 +1363,6 @@
               "request": {
                 "method": "PUT",
                 "header": [
-                  {
-                    "key": "X-Usuario-Id",
-                    "value": "{{admin_dev}}"
-                  },
                   {
                     "key": "Accept",
                     "value": "application/json"
@@ -1447,10 +1390,6 @@
                 "method": "DELETE",
                 "header": [
                   {
-                    "key": "X-Usuario-Id",
-                    "value": "{{admin_dev}}"
-                  },
-                  {
                     "key": "Accept",
                     "value": "application/json"
                   }
@@ -1469,10 +1408,6 @@
                 "method": "GET",
                 "header": [
                   {
-                    "key": "X-Usuario-Id",
-                    "value": "{{admin_dev}}"
-                  },
-                  {
                     "key": "Accept",
                     "value": "application/json"
                   }
@@ -1485,10 +1420,6 @@
               "request": {
                 "method": "POST",
                 "header": [
-                  {
-                    "key": "X-Usuario-Id",
-                    "value": "{{admin_dev}}"
-                  },
                   {
                     "key": "Accept",
                     "value": "application/json"
@@ -1516,10 +1447,6 @@
                 "method": "GET",
                 "header": [
                   {
-                    "key": "X-Usuario-Id",
-                    "value": "{{admin_dev}}"
-                  },
-                  {
                     "key": "Accept",
                     "value": "application/json"
                   }
@@ -1532,10 +1459,6 @@
               "request": {
                 "method": "PUT",
                 "header": [
-                  {
-                    "key": "X-Usuario-Id",
-                    "value": "{{admin_dev}}"
-                  },
                   {
                     "key": "Accept",
                     "value": "application/json"
@@ -1563,10 +1486,6 @@
                 "method": "DELETE",
                 "header": [
                   {
-                    "key": "X-Usuario-Id",
-                    "value": "{{admin_dev}}"
-                  },
-                  {
                     "key": "Accept",
                     "value": "application/json"
                   }
@@ -1582,11 +1501,6 @@
                   {
                     "key": "Accept",
                     "value": "application/json"
-                  },
-                  {
-                    "key": "X-Usuario-Id",
-                    "value": "{{admin_dev}}",
-                    "type": "text"
                   }
                 ],
                 "url": {
@@ -1631,11 +1545,6 @@
                   {
                     "key": "Accept",
                     "value": "application/json"
-                  },
-                  {
-                    "key": "X-Usuario-Id",
-                    "value": "{{admin_dev}}",
-                    "type": "text"
                   }
                 ],
                 "url": {
@@ -1662,10 +1571,6 @@
                 "method": "GET",
                 "header": [
                   {
-                    "key": "X-Usuario-Id",
-                    "value": "{{admin_dev}}"
-                  },
-                  {
                     "key": "Accept",
                     "value": "application/json"
                   }
@@ -1678,10 +1583,6 @@
               "request": {
                 "method": "POST",
                 "header": [
-                  {
-                    "key": "X-Usuario-Id",
-                    "value": "{{admin_dev}}"
-                  },
                   {
                     "key": "Accept",
                     "value": "application/json"
@@ -1709,10 +1610,6 @@
                 "method": "GET",
                 "header": [
                   {
-                    "key": "X-Usuario-Id",
-                    "value": "{{admin_dev}}"
-                  },
-                  {
                     "key": "Accept",
                     "value": "application/json"
                   }
@@ -1725,10 +1622,6 @@
               "request": {
                 "method": "PUT",
                 "header": [
-                  {
-                    "key": "X-Usuario-Id",
-                    "value": "{{admin_dev}}"
-                  },
                   {
                     "key": "Accept",
                     "value": "application/json"
@@ -1756,10 +1649,6 @@
                 "method": "DELETE",
                 "header": [
                   {
-                    "key": "X-Usuario-Id",
-                    "value": "{{admin_dev}}"
-                  },
-                  {
                     "key": "Accept",
                     "value": "application/json"
                   }
@@ -1775,11 +1664,6 @@
                   {
                     "key": "Accept",
                     "value": "application/json"
-                  },
-                  {
-                    "key": "X-Usuario-Id",
-                    "value": "{{admin_dev}}",
-                    "type": "text"
                   }
                 ],
                 "url": {
@@ -1802,11 +1686,6 @@
                   {
                     "key": "Accept",
                     "value": "application/json"
-                  },
-                  {
-                    "key": "X-Usuario-Id",
-                    "value": "{{admin_dev}}",
-                    "type": "text"
                   }
                 ],
                 "url": {
@@ -1835,11 +1714,6 @@
                   {
                     "key": "Accept",
                     "value": "application/json"
-                  },
-                  {
-                    "key": "X-Usuario-Id",
-                    "value": "{{admin_dev}}",
-                    "type": "text"
                   }
                 ],
                 "url": {
@@ -1866,10 +1740,6 @@
                 "method": "GET",
                 "header": [
                   {
-                    "key": "X-Usuario-Id",
-                    "value": "{{admin_dev}}"
-                  },
-                  {
                     "key": "Accept",
                     "value": "application/json"
                   }
@@ -1882,10 +1752,6 @@
               "request": {
                 "method": "POST",
                 "header": [
-                  {
-                    "key": "X-Usuario-Id",
-                    "value": "{{admin_dev}}"
-                  },
                   {
                     "key": "Accept",
                     "value": "application/json"
@@ -1913,10 +1779,6 @@
                 "method": "GET",
                 "header": [
                   {
-                    "key": "X-Usuario-Id",
-                    "value": "{{admin_dev}}"
-                  },
-                  {
                     "key": "Accept",
                     "value": "application/json"
                   }
@@ -1929,10 +1791,6 @@
               "request": {
                 "method": "PUT",
                 "header": [
-                  {
-                    "key": "X-Usuario-Id",
-                    "value": "{{admin_dev}}"
-                  },
                   {
                     "key": "Accept",
                     "value": "application/json"
@@ -1960,10 +1818,6 @@
                 "method": "DELETE",
                 "header": [
                   {
-                    "key": "X-Usuario-Id",
-                    "value": "{{admin_dev}}"
-                  },
-                  {
                     "key": "Accept",
                     "value": "application/json"
                   }
@@ -1984,11 +1838,6 @@
                   {
                     "key": "Accept",
                     "value": "application/json"
-                  },
-                  {
-                    "key": "X-Usuario-Id",
-                    "value": "{{admin_dev}}",
-                    "type": "text"
                   }
                 ],
                 "url": {
@@ -2025,11 +1874,6 @@
                   {
                     "key": "Accept",
                     "value": "application/json"
-                  },
-                  {
-                    "key": "X-Usuario-Id",
-                    "value": "{{admin_dev}}",
-                    "type": "text"
                   }
                 ],
                 "url": {
@@ -2057,11 +1901,6 @@
                   {
                     "key": "Content-Type",
                     "value": "application/json"
-                  },
-                  {
-                    "key": "X-Usuario-Id",
-                    "value": "{{admin_dev}}",
-                    "type": "text"
                   }
                 ],
                 "body": {
@@ -2098,11 +1937,6 @@
                   {
                     "key": "Content-Type",
                     "value": "application/json"
-                  },
-                  {
-                    "key": "X-Usuario-Id",
-                    "value": "{{admin_dev}}",
-                    "type": "text"
                   }
                 ],
                 "body": {
@@ -2139,10 +1973,6 @@
                 "method": "GET",
                 "header": [
                   {
-                    "key": "X-Usuario-Id",
-                    "value": "{{admin_dev}}"
-                  },
-                  {
                     "key": "Accept",
                     "value": "application/json"
                   }
@@ -2158,11 +1988,6 @@
                   {
                     "key": "Accept",
                     "value": "application/json"
-                  },
-                  {
-                    "key": "X-Usuario-Id",
-                    "value": "{{admin_dev}}",
-                    "type": "text"
                   }
                 ],
                 "url": "{{base_url}}/admin/usuarios?rol=medico&per_page=15"
@@ -2171,7 +1996,7 @@
           ]
         }
       ],
-      "description": "Solicitudes para el panel Laravel. En desarrollo se usa admin_dev=1; con Firebase, un token de administrador. Incluye copias de las lecturas compartidas necesarias para el frontend."
+      "description": "Peticiones con token Firebase del usuario correspondiente. Las operaciones administrativas requieren rol administrador."
     }
   ]
 }

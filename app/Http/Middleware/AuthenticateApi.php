@@ -10,7 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use RuntimeException;
 
-
+/** Autentica exclusivamente con ID tokens de Firebase. */
 class AuthenticateApi
 {
     public function __construct(private FirebaseTokenVerifier $firebase) {}
@@ -19,28 +19,14 @@ class AuthenticateApi
     {
         $token = $request->bearerToken();
 
-        if ($token) {
-            $usuario = $this->usuarioDesdeFirebase($token);
-        } elseif (! config('firebase.require_auth')) {
-            $usuario = $this->usuarioDeDesarrollo($request);
-        } else {
+        if (! $token) {
             throw new AuthenticationException;
         }
+        $usuario = $this->usuarioDesdeFirebase($token);
 
         Auth::setUser($usuario);
 
         return $next($request);
-    }
-
-    private function usuarioDeDesarrollo(Request $request): Usuario
-    {
-        $id = $request->header('X-Usuario-Id');
-
-        $usuario = $id
-            ? Usuario::find($id)
-            : Usuario::where('rol', 'paciente')->orderBy('id_usuario')->first();
-
-        return $usuario ?? throw new AuthenticationException;
     }
 
     private function usuarioDesdeFirebase(string $token): Usuario
