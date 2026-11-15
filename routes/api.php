@@ -59,9 +59,13 @@ Route::middleware('auth.api')->group(function () {
     // Foro de salud
     Route::get('/foro', [ForoSaludController::class, 'index']);
     Route::post('/foro', [ForoSaludController::class, 'store']);
-    Route::get('/foro/{publicacion}', [ForoSaludController::class, 'show']);
-    Route::put('/foro/{publicacion}', [ForoSaludController::class, 'update']);
-    Route::delete('/foro/{publicacion}', [ForoSaludController::class, 'destroy']);
+    Route::delete('/foro/comentarios/{comentario}', [ForoSaludController::class, 'eliminarComentario'])->whereNumber('comentario');
+    Route::get('/foro/{publicacion}', [ForoSaludController::class, 'show'])->whereNumber('publicacion');
+    Route::put('/foro/{publicacion}', [ForoSaludController::class, 'update'])->whereNumber('publicacion');
+    Route::delete('/foro/{publicacion}', [ForoSaludController::class, 'destroy'])->whereNumber('publicacion');
+    Route::get('/foro/{publicacion}/comentarios', [ForoSaludController::class, 'comentarios'])->whereNumber('publicacion');
+    Route::post('/foro/{publicacion}/comentarios', [ForoSaludController::class, 'comentar'])->whereNumber('publicacion');
+    Route::post('/foro/{publicacion}/apoyo', [ForoSaludController::class, 'apoyar'])->whereNumber('publicacion');
 
     // Notificaciones (bandeja, push y avisos manuales)
     Route::get('/notificaciones', [NotificacionController::class, 'index']);
