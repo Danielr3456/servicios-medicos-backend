@@ -22,7 +22,7 @@ class HistorialMedicoController extends ApiController
 
     public function show(Request $request, HistorialMedico $historial): JsonResponse
     {
-        if ($historial->id_usuario !== $request->user()->id_usuario && $request->user()->rol !== 'administrador') {
+        if ((int) $historial->id_usuario !== (int) $request->user()->id_usuario && $request->user()->rol !== 'administrador') {
             return $this->fail('No autorizado', 403);
         }
 

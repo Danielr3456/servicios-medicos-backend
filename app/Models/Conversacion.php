@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Conversacion extends Model
 {
@@ -40,5 +41,10 @@ class Conversacion extends Model
     public function mensajes(): HasMany
     {
         return $this->hasMany(MensajeChat::class, 'id_conversacion');
+    }
+
+    public function ultimoMensaje(): HasOne
+    {
+        return $this->hasOne(MensajeChat::class, 'id_conversacion')->latestOfMany('id_mensaje');
     }
 }

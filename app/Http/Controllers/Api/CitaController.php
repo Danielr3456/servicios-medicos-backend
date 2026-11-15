@@ -38,7 +38,7 @@ class CitaController extends ApiController
     {
         $user = $request->user();
 
-        if ($user->rol !== 'administrador' && $user->id_usuario !== $idUsuario) {
+        if ($user->rol !== 'administrador' && (int) $user->id_usuario !== $idUsuario) {
             return $this->fail('No autorizado', 403);
         }
 

@@ -9,6 +9,8 @@ use App\Http\Controllers\Api\ForoSaludController;
 use App\Http\Controllers\Api\HistorialMedicoController;
 use App\Http\Controllers\Api\MedicoController;
 use App\Http\Controllers\Api\RecetaController;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Broadcast;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\NotificacionController;
 
@@ -71,6 +73,13 @@ Route::middleware('auth.api')->group(function () {
     Route::post('/notificaciones/dispositivos/eliminar', [NotificacionController::class, 'eliminarDispositivo']);
     Route::patch('/notificaciones/{notificacion}/leida', [NotificacionController::class, 'marcarLeida']);
     Route::delete('/notificaciones/{notificacion}', [NotificacionController::class, 'destroy']);
+
+    // Autoriza los canales privados de WebSocket con el token de Firebase.
+    Route::post('/broadcasting/auth', function (Request $request) {
+        require_once base_path('routes/channels.php');
+
+        return Broadcast::auth($request);
+    });
 
     // Chat paciente <-> medico
     Route::get('/conversaciones', [ChatController::class, 'conversaciones']);

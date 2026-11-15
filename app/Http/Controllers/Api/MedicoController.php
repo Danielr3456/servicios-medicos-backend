@@ -24,19 +24,15 @@ class MedicoController extends ApiController
         ]);
 
         // 2. Consulta optimizada usando 'when' para filtros opcionales
-        $medicos = Medico::with(['especialidad', 'centrosMedicos']) // Ajusta 'centrosMedicos' según tu modelo Medico.php
+        $medicos = Medico::with(['especialidad', 'centros'])
             ->when($request->id_especialidad, fn ($q, $v) => $q->where('id_especialidad', $v))
             ->when($request->nombre, function ($q, $v) {
-                // Búsqueda flexible por nombre o apellido
-                $q->where(function($query) use ($v) {
-                    $query->where('nombre', 'LIKE', "%{$v}%")
-                          ->orWhere('apellido', 'LIKE', "%{$v}%");
-                });
+                $q->where('nombre_completo', 'LIKE', "%{$v}%");
             })
             ->when($request->idioma, fn ($q, $v) => $q->where('idioma', 'LIKE', "%{$v}%"))
             ->when($request->id_centro, function ($q, $v) {
                 // Filtro a través de la relación de centros médicos
-                $q->whereHas('centrosMedicos', fn ($c) => $c->where('centros_medicos.id', $v));
+                $q->whereHas('centros', fn ($c) => $c->where('centros_medicos.id_centro', $v));
             })
             ->paginate($request->integer('per_page', 15));
 
@@ -49,7 +45,7 @@ class MedicoController extends ApiController
      */
     public function show(Medico $medico): JsonResponse
     {
-        $medico->load(['especialidad', 'centrosMedicos']);
+        $medico->load(['especialidad', 'centros']);
         
         return method_exists($this, 'ok') ? $this->ok($medico) : response()->json($medico, 200);
     }

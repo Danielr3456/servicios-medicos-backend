@@ -17,17 +17,25 @@ class ChatController extends ApiController
     {
         $user = $request->user();
 
-        $conversaciones = Conversacion::with(['medico.especialidad', 'usuario:id_usuario,nombre_completo'])
+        $remitente = $this->remitente($request);
+
+        $conversaciones = Conversacion::with(['medico.especialidad', 'usuario:id_usuario,nombre_completo', 'ultimoMensaje'])
+            ->withCount(['mensajes as no_leidos' => fn ($q) => $q->where('leido', false)->where('enviado_por', '!=', $remitente)])
             ->when($user->rol === 'medico', fn ($q) => $q->where('id_medico', $user->medico?->id_medico))
             ->when($user->rol !== 'medico', fn ($q) => $q->where('id_usuario', $user->id_usuario))
-            ->orderByDesc('fecha_creacion')
-            ->get();
+            ->get()
+            ->sortByDesc(fn ($c) => $c->ultimoMensaje?->fecha_envio ?? $c->fecha_creacion)
+            ->values();
 
         return $this->ok($conversaciones);
     }
 
     public function iniciar(Request $request): JsonResponse
     {
+        if ($request->user()->rol === 'medico') {
+            return $this->fail('Los médicos responden desde sus conversaciones.', 403);
+        }
+
         $data = $request->validate(['id_medico' => 'required|integer|exists:medicos,id_medico']);
 
         $conversacion = Conversacion::firstOrCreate(
@@ -50,7 +58,11 @@ class ChatController extends ApiController
             ->where('leido', false)
             ->update(['leido' => true]);
 
-        return $this->ok($conversacion->mensajes()->orderBy('fecha_envio')->get());
+        // ?despues=<id_mensaje> devuelve solo los mensajes nuevos (para consultar en tiempo real).
+        return $this->ok($conversacion->mensajes()
+            ->when($request->integer('despues'), fn ($q, $v) => $q->where('id_mensaje', '>', $v))
+            ->orderBy('id_mensaje')
+            ->get());
     }
 
     public function enviar(Request $request, Conversacion $conversacion): JsonResponse
@@ -72,6 +84,13 @@ class ChatController extends ApiController
             'fecha_envio' => now(),
             'leido' => false,
         ]);
+
+        // Tiempo real: Reverb lo envía por WebSocket a quienes tengan abierta la conversación.
+        try {
+            broadcast(new \App\Events\MensajeEnviado($mensaje));
+        } catch (\Throwable $e) {
+            logger()->warning('No se pudo emitir el mensaje por WebSocket.', ['motivo' => $e->getMessage()]);
+        }
 
         $this->avisarMensaje($request, $conversacion, $mensaje);
 
@@ -107,7 +126,7 @@ class ChatController extends ApiController
     {
         $user = $request->user();
 
-        return $user->id_usuario === $conversacion->id_usuario
-            || ($user->rol === 'medico' && $user->medico?->id_medico === $conversacion->id_medico);
+        return (int) $user->id_usuario === (int) $conversacion->id_usuario
+            || ($user->rol === 'medico' && $user->medico && (int) $user->medico->id_medico === (int) $conversacion->id_medico);
     }
 }
