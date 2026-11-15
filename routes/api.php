@@ -13,6 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Broadcast;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\NotificacionController;
+use App\Http\Controllers\Api\EstadisticasController;
 
 // Todas las rutas llevan el prefijo /api (ej: http://localhost:8000/api/medicos)
 
@@ -55,6 +56,9 @@ Route::middleware('auth.api')->group(function () {
     Route::get('/recetas/{receta}', [RecetaController::class, 'show']);
     Route::put('/recetas/{receta}', [RecetaController::class, 'update']);
     Route::delete('/recetas/{receta}', [RecetaController::class, 'destroy']);
+    Route::get('estadisticas/resumen', [EstadisticasController::class, 'resumen']);
+    Route::post('historial-medico', [EstadisticasController::class, 'registrarConsulta']);
+    
 
     // Foro de salud
     Route::get('/foro', [ForoSaludController::class, 'index']);

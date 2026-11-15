@@ -221,24 +221,30 @@ class NotificacionService
 
     private function enviarLote(array $lote): void
     {
-        $peticion = Http::timeout(8)->acceptJson()->asJson();
+        // Ejecuta el envío a Expo DESPUÉS de que Laravel haya respondido 201 Created al teléfono
+        dispatch(function () use ($lote) {
+            try {
+                $peticion = Http::timeout(4)->acceptJson()->asJson();
 
-        if ($token = config('services.expo.access_token')) {
-            $peticion = $peticion->withToken($token);
-        }
+                if ($token = config('services.expo.access_token')) {
+                    $peticion = $peticion->withToken($token);
+                }
 
-        $respuesta = $peticion->post(self::EXPO_URL, $lote);
+                $respuesta = $peticion->post(self::EXPO_URL, $lote);
 
-        if (! $respuesta->successful()) {
-            logger()->warning('Expo rechazó el envío de push.', ['estado' => $respuesta->status()]);
+                if (! $respuesta->successful()) {
+                    logger()->warning('Expo rechazó el envío de push.', ['estado' => $respuesta->status()]);
+                    return;
+                }
 
-            return;
-        }
-
-        foreach ((array) $respuesta->json('data') as $i => $ticket) {
-            if (($ticket['status'] ?? '') === 'error' && ($ticket['details']['error'] ?? '') === 'DeviceNotRegistered') {
-                DispositivoPush::where('token', $lote[$i]['to'] ?? '')->delete();
+                foreach ((array) $respuesta->json('data') as $i => $ticket) {
+                    if (($ticket['status'] ?? '') === 'error' && ($ticket['details']['error'] ?? '') === 'DeviceNotRegistered') {
+                        DispositivoPush::where('token', $lote[$i]['to'] ?? '')->delete();
+                    }
+                }
+            } catch (Throwable $e) {
+                logger()->warning('Error en envío push diferido.', ['motivo' => $e->getMessage()]);
             }
-        }
+        })->afterResponse();
     }
 }

@@ -14,7 +14,7 @@ class CitaController extends ApiController
 {
     public function __construct(private NotificacionService $notificaciones) {}
 
-    private const RELACIONES = ['medico.especialidad', 'estado', 'usuario:id_usuario,nombre_completo,correo,telefono'];
+    private const RELACIONES = ['medico.especialidad', 'estado', 'usuario:id_usuario,nombre_completo,correo,telefono', 'receta.detalles.medicamento','historial'];
 
     public function index(Request $request): JsonResponse
     {
@@ -68,9 +68,9 @@ class CitaController extends ApiController
             'fecha_hora' => 'required|date|after:now',
             'motivo_consulta' => 'nullable|string|max:1000',
         ], [
-            'medico_id.required' => 'Debe seleccionar un médico.',
+            'id_medico.required' => 'Debe seleccionar un médico.',
             'fecha_hora.after' => 'La cita debe programarse para una fecha y hora futuras.',
-            'motivo.required' => 'El motivo de la consulta es obligatorio.',
+            'motivo_consulta.required' => 'El motivo de la consulta es obligatorio.',
         ]);
 
         $medico = Medico::findOrFail($data['id_medico']);
@@ -103,7 +103,7 @@ class CitaController extends ApiController
             ->exists();
 
         if ($ocupado) {
-            return $this->fail('El medico ya tiene una cita en ese horario', 409);
+            return $this->fail('El médico ya tiene una cita en ese horario', 409);
         }
 
         $data['id_estado'] = EstadoCita::where('nombre_estado', 'Pendiente')->value('id_estado');
@@ -111,7 +111,11 @@ class CitaController extends ApiController
         $cita = Cita::create($data);
         $cita->load(self::RELACIONES);
 
-        $this->notificaciones->avisarCita($cita, $user, 'creada');
+        try {
+            $this->notificaciones->avisarCita($cita, $user, 'creada');
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('Error enviando notificación de cita creada: ' . $e->getMessage());
+        }
 
         return $this->created($cita, 'Cita agendada');
     }

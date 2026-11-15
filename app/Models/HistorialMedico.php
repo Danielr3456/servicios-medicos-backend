@@ -13,12 +13,11 @@ class HistorialMedico extends Model
 
     protected $fillable = [
         'id_usuario',
-        'id_tipo_registro',
         'id_cita',
+        'id_tipo_registro',
         'diagnostico',
         'observaciones',
         'fecha_registro',
-        'archivo_adjunto',
     ];
 
     protected function casts(): array
